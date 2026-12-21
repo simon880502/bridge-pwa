@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d3b2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>教學・橋牌連線</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+<style>
+html,body{overflow:auto;height:auto;-webkit-user-select:text;user-select:text}
+body{background:var(--felt2)}
+.tut{max-width:620px;margin:0 auto;padding:calc(var(--sat) + 10px) calc(var(--sar) + 16px) calc(var(--sab) + 40px) calc(var(--sal) + 16px);line-height:1.75;font-size:16px}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 0;background:var(--felt2)}
+.top h1{font-size:22px;letter-spacing:2px;flex:1}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.toc a{font-size:13px;color:var(--ink);text-decoration:none;background:rgba(255,255,255,.1);padding:4px 10px;border-radius:999px}
+h2{font-size:19px;margin:28px 0 8px;color:var(--gold);scroll-margin-top:64px}
+h3{font-size:16px;margin:16px 0 4px}
+p{margin:6px 0}
+ol,ul{margin:6px 0;padding-left:22px}
+li{margin:3px 0}
+.box{background:rgba(0,0,0,.25);border-radius:12px;padding:10px 14px;margin:10px 0}
+.box.key{border-left:4px solid var(--gold)}
+.red{color:#ff8b95}
+table{border-collapse:collapse;width:100%;margin:8px 0;font-size:14px}
+th,td{border:1px solid rgba(255,255,255,.18);padding:6px 6px;text-align:center}
+th{background:rgba(255,255,255,.08);font-weight:700}
+.big{font-size:18px;font-weight:700}
+.muted{color:var(--muted);font-size:14px}
+.ladder{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-weight:800;font-size:18px}
+.ladder span{background:var(--card);color:var(--black);border-radius:8px;padding:2px 10px}
+.ladder span.r{color:var(--red)}
+.ladder i{color:var(--muted);font-style:normal;font-size:14px}
+a.inline{color:var(--gold)}
+</style>
+</head>
+<body>
+<div class="tut">
+  <div class="top">
+    <a href="/" class="icon-btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink)">←</a>
+    <h1>橋牌連線・教學</h1>
+  </div>
+  <div class="toc">
+    <a href="#start">開始玩</a><a href="#house">本桌規則</a><a href="#basics">橋牌基本</a><a href="#bidding">叫牌</a><a href="#play">打牌</a><a href="#score">計分</a><a href="#ops">怎麼操作</a><a href="#tips">新手撇步</a><a href="#faq">常見問題</a>
+  </div>
+
+  <h2 id="start">1. 開始玩</h2>
+  <ol>
+    <li>輸入你的名字。</li>
+    <li>一個人按 <b>「建立新房間」</b>，會拿到一組 <b>四位數房號</b>。</li>
+    <li>按 <b>「分享房號」</b> 把連結傳給朋友；朋友也可以直接在首頁輸入房號按「加入」。</li>
+    <li>在大廳可以點空位換座。<b>南北一隊、東西一隊</b>，坐對面的是你的隊友。</li>
+    <li>按 <b>「開始牌局」</b>。人不夠四個沒關係，<b>空位由電腦補上</b>。</li>
+  </ol>
+  <div class="box">
+    <b>全螢幕玩：</b><br>
+    iPhone：用 Safari 打開 →「分享」→「加入主畫面」，從主畫面圖示打開。<br>
+    Android：點首頁的「安裝到主畫面」，或牌桌右上角 ☰ →「全螢幕」。
+  </div>
+
+  <h2 id="house">2. 本桌特別規則：沒有夢家</h2>
+  <div class="box key">
+    一般合約橋牌在叫完牌後，莊家的隊友（夢家）要把牌攤開，由莊家代打。<br>
+    <b>這裡不攤牌。</b>叫牌結束後，四個人的牌都蓋著，<b>每個人打自己的牌</b>，莊家的隊友也是自己出。<br>
+    所以莊家看不到隊友的牌，兩隊都要靠叫牌過程和出牌去猜。
+  </div>
+
+  <h2 id="basics">3. 橋牌基本概念</h2>
+  <ul>
+    <li>一副牌 52 張，每人 13 張。</li>
+    <li>每人出一張叫一 <b>墩</b>，一副共打 13 墩。</li>
+    <li>流程：<b>發牌 → 叫牌（決定合約）→ 打牌 → 計分</b>。</li>
+    <li>點數大小：A 最大，再來 K、Q、J、10 … 2 最小。</li>
+  </ul>
+
+  <h2 id="bidding">4. 叫牌</h2>
+  <p>從發牌的人開始，順時針（北 → 東 → 南 → 西）輪流叫。每次叫牌是「<b>數字 + 花色</b>」，例如 2♥。</p>
+  <h3>數字的意思</h3>
+  <p>叫 <b>N</b> 表示你這一隊承諾要吃到 <b>6 + N 墩</b>。例如 4♠ ＝ 要吃 10 墩，且黑桃當王牌。</p>
+  <h3>花色的大小（後面的叫牌一定要比前面大）</h3>
+  <div class="ladder"><span>♣</span><i>&lt;</i><span class="r">♦</span><i>&lt;</i><span class="r">♥</span><i>&lt;</i><span>♠</span><i>&lt;</i><span>NT 無王</span></div>
+  <p class="muted">例：別人叫了 1♥，你可以叫 1♠、1NT，或 2♣ 以上；不能叫 1♦。</p>
+  <h3>其他選擇</h3>
+  <ul>
+    <li><b>不叫</b>：這輪先不叫。</li>
+    <li><b>加倍</b>：對手叫的合約你覺得他們做不到，可以加倍，輸贏分數都變大。</li>
+    <li><b>再加倍</b>：被對手加倍後，你這隊覺得做得到，可以再加倍。</li>
+  </ul>
+  <h3>叫牌什麼時候結束</h3>
+  <ul>
+    <li>有人叫過之後，<b>連續三家不叫</b> → 最後那個叫品就是 <b>合約</b>。</li>
+    <li>四家一開始都不叫 → 這副不打，直接下一副。</li>
+  </ul>
+  <h3>誰是莊家</h3>
+  <p>得到合約的那一隊裡，<b>最先叫出這個花色（或無王）的人</b> 是莊家。莊家的<b>左手邊</b>那家先出第一張牌（首攻）。</p>
+
+  <h2 id="play">5. 打牌</h2>
+  <ul>
+    <li>每墩由上一墩贏的人先出，第一墩由莊家左手先出。</li>
+    <li><b>一定要跟出同花色</b>（有就要出）。</li>
+    <li>沒有那個花色時，可以出任何牌：出王牌叫「<b>王吃</b>」，出別的叫「<b>墊牌</b>」。</li>
+    <li>誰贏這一墩：有出王牌的話，<b>最大的王牌贏</b>；沒有的話，<b>先出那個花色裡最大的贏</b>。</li>
+    <li>無王（NT）合約沒有王牌，只看先出花色的大小。</li>
+  </ul>
+  <div class="box">13 墩打完後，莊家這隊吃到的墩數 ≥ 6 + 合約數字 ＝ <b>做成</b>；不夠就是 <b>倒 N 墩</b>。</div>
+
+  <h2 id="score">6. 計分（正式複式計分）</h2>
+  <p>每副結束畫面會顯示做成或倒幾墩，以及這副的分數，上方會累計兩隊總分。</p>
+  <h3>每一墩（合約內）的分數</h3>
+  <table>
+    <tr><th>合約</th><th>每墩</th><th>例子</th></tr>
+    <tr><td>♣ ♦（低花）</td><td>20</td><td>3♣ ＝ 60</td></tr>
+    <tr><td>♥ ♠（高花）</td><td>30</td><td>4♠ ＝ 120</td></tr>
+    <tr><td>NT 無王</td><td>第一墩 40，之後 30</td><td>3NT ＝ 100</td></tr>
+  </table>
+  <h3>獎分</h3>
+  <ul>
+    <li>合約墩分 ≥ 100 ＝ <b>成局</b>：無身價 +300，有身價 +500。常見成局：3NT、4♥、4♠、5♣、5♦。</li>
+    <li>沒成局（部分合約）：+50。</li>
+    <li>小滿貫（6 線）：再 +500 ／ 有身價 +750；大滿貫（7 線）：+1000 ／ +1500。</li>
+    <li>超墩：每多一墩加一墩的分數（被加倍時另計）。</li>
+  </ul>
+  <h3>倒墩（對手得分）</h3>
+  <table>
+    <tr><th></th><th>無身價</th><th>有身價</th></tr>
+    <tr><td>沒加倍</td><td>每墩 50</td><td>每墩 100</td></tr>
+    <tr><td>加倍</td><td>100、200、200，之後每墩 300</td><td>200，之後每墩 300</td></tr>
+    <tr><td>再加倍</td><td colspan="2">加倍的兩倍</td></tr>
+  </table>
+  <p class="muted">「身價」每副輪流變化，畫面上方會寫（例如「南北身價」）。有身價時成局獎分高，但倒墩罰得也重。</p>
+
+  <h2 id="ops">7. 怎麼操作</h2>
+  <h3>叫牌</h3>
+  <ol>
+    <li>輪到你時，下方會出現叫牌盒。</li>
+    <li>先點 <b>數字</b>（1–7），再點 <b>花色</b>，最後按 <b>「叫 …」</b> 確認。</li>
+    <li>「不叫」「加倍」「再加倍」按一下就送出。不能用的按鈕會變暗。</li>
+  </ol>
+  <h3>出牌</h3>
+  <ol>
+    <li>輪到你時，可以出的牌會有金色外框，不能出的會變暗。</li>
+    <li><b>點一下</b> 把牌舉起，<b>再點一下</b> 就出牌（避免誤觸）。</li>
+  </ol>
+  <h3>其他功能</h3>
+  <ul>
+    <li><b>上方中間的合約</b>：打牌時點一下可以看叫牌過程，再點一下回牌桌。</li>
+    <li><b>↺ 復盤</b>：看打完的每一副，四家的牌全部攤開，用 ◀ ▶ 一張一張看，◀◀ ▶▶ 一次跳一墩，也可以拉下面的滑桿。</li>
+    <li><b>☰ 選單</b>：全螢幕、叫牌過程、上一墩、分享房號、離開座位。</li>
+  </ul>
+
+  <h2 id="tips">8. 新手叫牌撇步</h2>
+  <div class="box">
+    <b>先算大牌點：</b> A = 4、K = 3、Q = 2、J = 1（整副共 40 點）。
+  </div>
+  <ul>
+    <li><b>12 點以上</b> 可以開叫，叫你最長的花色（有 5 張以上的 ♥ 或 ♠ 優先）。</li>
+    <li><b>15–17 點、牌型平均</b>（沒有單張或缺門）可以開叫 <b>1NT</b>。</li>
+    <li>你和隊友 <b>合計約 25 點</b> 可以試成局（3NT、4♥、4♠），<b>33 點</b> 以上可以考慮小滿貫。</li>
+    <li>兩人在同一花色 <b>合計 8 張以上</b> ＝ 找到「配合」，適合拿來當王牌。</li>
+    <li>沒把握就「不叫」，別讓對手加倍你。</li>
+  </ul>
+  <p class="muted">這桌沒有夢家，叫牌更重要：隊友的牌只能從叫牌猜。</p>
+
+  <h2 id="faq">9. 常見問題</h2>
+  <h3>斷線了怎麼辦？</h3>
+  <p>用同一支手機重新打開網頁，會自動回到原本的房間和座位。斷線 20 秒後，電腦會先幫你代打，你回來就換回你。</p>
+  <h3>打到一半有人想加入？</h3>
+  <p>輸入房號就能進來，會接手其中一個電腦的位置（從下一個動作開始）。</p>
+  <h3>想離開？</h3>
+  <p>☰ →「離開座位」，你的位置會交給電腦，其他人可以繼續打。</p>
+  <h3>電腦打得怎樣？</h3>
+  <p>電腦用簡單的規則叫牌和出牌，夠陪打練習，但不算高手。</p>
+
+  <p style="margin-top:28px"><a href="/" class="btn primary big" style="display:block;text-align:center;text-decoration:none">回到首頁開始玩</a></p>
+</div>
+</body>
+</html>

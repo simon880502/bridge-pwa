@@ -1,0 +1,28 @@
+{
+ "name": "橋牌連線",
+ "short_name": "橋牌",
+ "lang": "zh-Hant",
+ "start_url": "/",
+ "scope": "/",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "portrait",
+ "background_color": "#0d3b2a",
+ "theme_color": "#0d3b2a",
+ "icons": [
+  {
+   "src": "/icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

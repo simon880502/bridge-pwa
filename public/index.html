@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d3b2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="橋牌連線">
+<title>橋牌連線</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- 首頁 -->
+  <section id="home" class="screen">
+    <div class="home-inner">
+      <div class="logo"><span class="s">♠</span><span class="h">♥</span><span class="d">♦</span><span class="c">♣</span></div>
+      <h1>橋牌連線</h1>
+      <p class="sub">合約橋牌・四家都不攤牌</p>
+      <label class="field">你的名字
+        <input id="nameInput" maxlength="10" placeholder="例如：小明" autocomplete="nickname">
+      </label>
+      <button id="createBtn" class="btn primary big">建立新房間</button>
+      <div class="or">或輸入四位數房號加入</div>
+      <div class="join-row">
+        <input id="codeInput" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="0000">
+        <button id="joinBtn" class="btn big">加入</button>
+      </div>
+      <a href="/tutorial.html" class="btn ghost" style="text-decoration:none">📖 怎麼玩？看教學</a>
+      <p id="iosHint" class="hint hidden">在 iPhone 上：點 Safari 下方的「分享」→「加入主畫面」，就能全螢幕玩。</p>
+      <p id="installWrap" class="hidden"><button id="installBtn" class="btn">安裝到主畫面</button></p>
+    </div>
+  </section>
+
+  <!-- 大廳 -->
+  <section id="lobby" class="screen hidden">
+    <div class="lobby-inner">
+      <div class="room-label">房號</div>
+      <div id="lobbyCode" class="room-code">----</div>
+      <button id="shareBtn" class="btn small">分享房號</button>
+      <div class="compass">
+        <div class="seat-btn n" data-seat="0"></div>
+        <div class="seat-btn w" data-seat="3"></div>
+        <div class="compass-mid">點空位<br>可以換座</div>
+        <div class="seat-btn e" data-seat="1"></div>
+        <div class="seat-btn s" data-seat="2"></div>
+      </div>
+      <p class="hint">南北一隊、東西一隊。空位會由電腦補上。</p>
+      <button id="startBtn" class="btn primary big">開始牌局</button>
+      <button id="leaveBtn1" class="btn ghost">離開房間</button>
+    </div>
+  </section>
+
+  <!-- 牌桌 -->
+  <section id="table" class="screen hidden">
+    <header class="bar">
+      <div class="bar-left">
+        <div id="barCode" class="bar-code"></div>
+        <div id="barBoard" class="bar-board"></div>
+      </div>
+      <button id="contractBtn" class="bar-contract"></button>
+      <div class="bar-right">
+        <div id="barScore" class="bar-score"></div>
+        <button id="replayBtn" class="icon-btn" title="復盤">↺</button>
+        <button id="menuBtn" class="icon-btn" title="選單">☰</button>
+      </div>
+    </header>
+    <div id="felt">
+      <div class="pos pos-top"><div class="tag" id="tag2"></div></div>
+      <div class="pos pos-left"><div class="tag" id="tag1"></div></div>
+      <div class="pos pos-right"><div class="tag" id="tag3"></div></div>
+      <div id="center">
+        <div id="auctionBox" class="auction hidden"></div>
+        <div id="trickBox" class="trick hidden">
+          <div class="tc tc0"></div><div class="tc tc1"></div><div class="tc tc2"></div><div class="tc tc3"></div>
+          <div id="trickInfo" class="trick-info"></div>
+        </div>
+        <div id="status" class="status"></div>
+      </div>
+      <div class="pos pos-bottom"><div class="tag" id="tag0"></div></div>
+    </div>
+    <div id="bidBox" class="bidbox hidden">
+      <div class="bid-levels" id="bidLevels"></div>
+      <div class="bid-strains" id="bidStrains"></div>
+      <div class="bid-actions">
+        <button class="btn pass" data-call="P">不叫</button>
+        <button class="btn dbl" data-call="X">加倍</button>
+        <button class="btn rdbl" data-call="XX">再加倍</button>
+        <button class="btn primary" id="bidConfirm" disabled>叫</button>
+      </div>
+    </div>
+    <div id="hand"></div>
+  </section>
+
+  <!-- 結果 -->
+  <div id="resultModal" class="modal hidden">
+    <div class="sheet">
+      <h2 id="resTitle"></h2>
+      <div id="resBody"></div>
+      <div class="sheet-actions">
+        <button id="resReplay" class="btn">復盤這副</button>
+        <button id="resNext" class="btn primary">下一副</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 選單 -->
+  <div id="menuModal" class="modal hidden">
+    <div class="sheet">
+      <h2>選單</h2>
+      <button id="fsBtn" class="btn wide">全螢幕</button>
+      <button id="auctionToggle" class="btn wide">查看叫牌過程</button>
+      <button id="lastTrickBtn" class="btn wide">查看上一墩</button>
+      <button id="shareBtn2" class="btn wide">分享房號</button>
+      <a href="/tutorial.html" class="btn wide" style="text-decoration:none;text-align:center;box-sizing:border-box">教學・規則說明</a>
+      <button id="leaveBtn2" class="btn wide danger">離開座位（由電腦接手）</button>
+      <button class="btn wide ghost" data-close>關閉</button>
+    </div>
+  </div>
+
+  <!-- 復盤 -->
+  <div id="replayModal" class="modal full hidden">
+    <div class="replay">
+      <div class="rp-head">
+        <select id="rpSelect"></select>
+        <button class="icon-btn" data-close>✕</button>
+      </div>
+      <div id="rpInfo" class="rp-info"></div>
+      <div class="rp-table">
+        <div class="rp-hand rp-n" id="rpH0"></div>
+        <div class="rp-hand rp-w" id="rpH3"></div>
+        <div class="rp-mid">
+          <div class="rp-trick" id="rpTrick">
+            <div class="rc rc0"></div><div class="rc rc1"></div><div class="rc rc2"></div><div class="rc rc3"></div>
+          </div>
+        </div>
+        <div class="rp-hand rp-e" id="rpH1"></div>
+        <div class="rp-hand rp-s" id="rpH2"></div>
+      </div>
+      <div id="rpStepInfo" class="rp-step"></div>
+      <div class="rp-ctrl">
+        <button class="btn" id="rpFirst">⏮</button>
+        <button class="btn" id="rpPrevT">◀◀</button>
+        <button class="btn" id="rpPrev">◀</button>
+        <button class="btn" id="rpNext">▶</button>
+        <button class="btn" id="rpNextT">▶▶</button>
+        <button class="btn" id="rpLast">⏭</button>
+      </div>
+      <input type="range" id="rpRange" min="0" max="52" value="0">
+      <div id="rpAuction" class="auction rp-auction"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <div id="conn" class="conn hidden">連線中…</div>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>
