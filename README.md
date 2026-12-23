@@ -25,6 +25,11 @@ npx wrangler deploy
 ```
 完成後打開它給的網址即可。也可以把整個資料夾推到 GitHub，在 Cloudflare 後台用「Workers → 從 Git 匯入」自動部署。
 
+## 網址
+- 正式網址：https://playing-card.pages.dev
+  （Cloudflare Pages 專案 `playing-card`，只有 `pages/_worker.js`，透過 service binding `APP` 把所有請求轉給 Worker `bridge-pwa`）
+- Worker 原始網址：https://bridge-pwa.daytrade-lab-cron.workers.dev（同一套程式，同一批房間）
+
 ## 檔案
 - `src/game.js` 規則、計分、電腦玩家
 - `src/index.js` 房間伺服器（每個房號一個 Durable Object，WebSocket）
