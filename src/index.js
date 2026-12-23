@@ -14,14 +14,6 @@ export default {
     }
     return env.ASSETS.fetch(req);
   },
-  // 部署輔助：有綁定 SRC（KV）時，把前端檔案複製一份到 KV，方便之後用 API 增量更新
-  async scheduled(event, env) {
-    if (!env.SRC) return;
-    for (const f of ['/index.html', '/style.css', '/app.js', '/manifest.webmanifest', '/sw.js', '/tutorial.html']) {
-      const r = await env.ASSETS.fetch(new Request('https://assets.local' + f));
-      if (r.ok) await env.SRC.put(f, await r.text());
-    }
-  },
 };
 
 export class Room extends DurableObject {
