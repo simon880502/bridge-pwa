@@ -14,6 +14,14 @@ export default {
     }
     return env.ASSETS.fetch(req);
   },
+  // 部署輔助：有綁定 SRC（KV）時，把前端檔案複製一份到 KV，方便之後用 API 增量更新
+  async scheduled(event, env) {
+    if (!env.SRC) return;
+    for (const f of ['/index.html', '/style.css', '/app.js', '/manifest.webmanifest', '/sw.js', '/tutorial.html']) {
+      const r = await env.ASSETS.fetch(new Request('https://assets.local' + f));
+      if (r.ok) await env.SRC.put(f, await r.text());
+    }
+  },
 };
 
 export class Room extends DurableObject {
@@ -66,7 +74,7 @@ export class Room extends DurableObject {
       return B.viewFor(st, seat, on, base);
     }
     const v = G.viewFor(st, seat, on);
-    if (st.phase === 'lobby') { v.b2scores = st.b2scores || null; v.b2size = st.b2size === 3 ? 3 : 4; }
+    if (st.phase === 'lobby') { v.b2scores = st.b2scores || null; v.b2size = [2, 3].includes(st.b2size) ? st.b2size : 4; }
     return v;
   }
   async commit(except) {
@@ -106,7 +114,7 @@ export class Room extends DurableObject {
             st.mode = m.mode; break;
           case 'b2size':
             if (st.phase !== 'lobby') throw new Error('牌局進行中不能改人數');
-            st.b2size = +m.n === 3 ? 3 : 4; break;
+            st.b2size = [2, 3].includes(+m.n) ? +m.n : 4; break;
           case 'start': isB2(st) ? B.start(st) : G.start(st); break;
           case 'b2play': B.play(st, seat, Array.isArray(m.cards) ? m.cards.slice(0, 5) : []); break;
           case 'b2pass': B.pass(st, seat); break;

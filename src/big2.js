@@ -3,7 +3,7 @@
 // 大小：3 < 4 < … < K < A < 2；同點比花色 ♣ < ♦ < ♥ < ♠
 // 牌型：單張、對子、五張（順子 < 同花 < 葫蘆 < 鐵支 < 同花順）
 // 鐵支、同花順可以壓單張或對子
-// 持有梅花 3 的人先出，第一手必須包含梅花 3
+// 持有梅花 3 的人先出，第一手必須包含梅花 3（2 人桌各發 13 張，由拿到最小牌的人先出）
 // 計分：一人出完，其他人剩幾張扣幾分；剩 10–12 張扣兩倍，13 張扣三倍
 
 export const SEAT_NAMES = ['北', '東', '南', '西'];
@@ -70,13 +70,14 @@ export function start(st) {
   if (st.phase !== 'lobby') throw new Error('已經開始了');
   const humans = st.seats.filter(p => p && !p.bot).length;
   if (!humans) throw new Error('沒有玩家');
-  const size = st.b2size === 3 ? 3 : 4;
-  if (humans > size) throw new Error(`3 人桌最多 3 位真人，現在有 ${humans} 位`);
-  let active = [0, 1, 2, 3];
-  if (size === 3) { // 拿掉一個沒人坐的位置（優先西、東、北、南）
-    const drop = [3, 1, 0, 2].find(i => !st.seats[i] || st.seats[i].bot);
-    active = active.filter(i => i !== drop);
-  }
+  const size = [2, 3].includes(st.b2size) ? st.b2size : 4;
+  if (humans > size) throw new Error(`${size} 人桌最多 ${size} 位真人，現在有 ${humans} 位`);
+  // 先放真人的位置，再補空位（2 人桌優先坐對面）
+  const active = [];
+  st.seats.forEach((p, i) => { if (p && !p.bot) active.push(i); });
+  const prefer = active.length ? [(active[0] + 2) % 4, (active[0] + 1) % 4, (active[0] + 3) % 4] : [0, 2, 1, 3];
+  for (const i of [...prefer, 0, 1, 2, 3]) if (active.length < size && !active.includes(i)) active.push(i);
+  active.sort((a, b) => a - b);
   st.b2active = active;
   st.seats = st.seats.map((p, i) => (active.includes(i) ? (p && !p.bot ? p : { name: '電腦' + SEAT_NAMES[i], bot: true }) : null));
   st.b2scores = st.b2scores || [0, 0, 0, 0];
@@ -91,21 +92,27 @@ export function startGame(st) {
   const act = st.b2active || [0, 1, 2, 3];
   const hands = [[], [], [], []];
   if (act.length === 4) d.forEach((c, i) => hands[i % 4].push(c));
-  else { // 3 人：每人 17 張，剩下 1 張給拿到梅花 3 的人
+  else if (act.length === 3) { // 3 人：每人 17 張，剩下 1 張給拿到梅花 3 的人
     d.slice(0, 51).forEach((c, i) => hands[act[i % 3]].push(c));
     const extra = d[51];
     const holder = extra === CLUB3 ? act[0] : act.find(s => hands[s].includes(CLUB3));
     hands[holder].push(extra);
+  } else { // 2 人：每人 13 張，其餘 26 張不用
+    d.slice(0, 26).forEach((c, i) => hands[act[i % 2]].push(c));
   }
+  // 誰先出：拿到最小那張牌的人（3、4 人桌一定是梅花 3）
+  const dealtAll = hands.flat();
+  const firstCard = dealtAll.reduce((m, c) => (val(c) < val(m) ? c : m), dealtAll[0]);
   st.b2game += 1;
   st.b2 = {
-    hands: hands.map(sortB2), dealt: null, turn: 0, last: null, passes: 0, first: true, log: [], result: null, active: act,
+    hands: hands.map(sortB2), dealt: null, turn: 0, last: null, passes: 0, first: true, log: [], result: null, active: act, firstCard,
   };
   st.b2.dealt = st.b2.hands.map(h => h.slice());
-  st.b2.turn = st.b2.hands.findIndex(h => h.includes(CLUB3));
+  st.b2.turn = st.b2.hands.findIndex(h => h.includes(firstCard));
   st.phase = 'b2play';
 }
 
+const cardName = c => ['♣', '♦', '♥', '♠'][suitOf(c)] + '23456789TJQKA'[natOf(c)].replace('T', '10');
 const nextSeat = (g, s) => { const a = g.active || [0, 1, 2, 3]; return a[(a.indexOf(s) + 1) % a.length]; };
 
 export function legalCheck(st, seat, cards) {
@@ -116,7 +123,8 @@ export function legalCheck(st, seat, cards) {
   if (!cards.every(c => g.hands[seat].includes(c))) throw new Error('你沒有這張牌');
   const combo = classify(cards);
   if (!combo) throw new Error('不是合法的牌型');
-  if (g.first && !cards.includes(CLUB3)) throw new Error('第一手要包含梅花 3');
+  const fc = g.firstCard ?? CLUB3;
+  if (g.first && !cards.includes(fc)) throw new Error(`第一手要包含 ${cardName(fc)}`);
   const cur = g.last ? g.last.combo : null;
   if (!beats(combo, cur)) throw new Error(cur ? '要出同樣張數、而且比桌上大的牌' : '不是合法的牌型');
   return { cards, combo };
@@ -198,7 +206,7 @@ export function botMove(st, seat) {
   const hand = g.hands[seat];
   const cur = g.last ? g.last.combo : null;
   let all = combosOf(hand).filter(x => beats(x.combo, cur));
-  if (g.first) all = all.filter(x => x.cards.includes(CLUB3));
+  if (g.first) all = all.filter(x => x.cards.includes(g.firstCard ?? CLUB3));
   const act = g.active || [0, 1, 2, 3];
   const danger = act.some(s => s !== seat && g.hands[s].length <= 3);
   const nextLow = g.hands[nextSeat(g, seat)].length === 1;
@@ -254,6 +262,6 @@ export function viewFor(st, seat, online, base) {
     hand: seat != null && seat >= 0 ? g.hands[seat] : [],
     counts: g.hands.map(h => h.length), turn: g.turn,
     last: g.last ? { seat: g.last.seat, cards: g.last.cards, type: g.last.combo.type } : null,
-    first: g.first, recent: g.log.slice(-6), result: g.result, active: g.active || [0, 1, 2, 3], size: st.b2size === 3 ? 3 : 4,
+    first: g.first, firstCard: g.firstCard ?? CLUB3, recent: g.log.slice(-6), result: g.result, active: g.active || [0, 1, 2, 3], size: (g.active || [0, 1, 2, 3]).length,
   });
 }

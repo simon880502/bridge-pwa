@@ -1,6 +1,6 @@
 {
- "name": "橋牌連線",
- "short_name": "橋牌",
+ "name": "Playing Card 撲克牌連線",
+ "short_name": "Playing Card",
  "lang": "zh-Hant",
  "start_url": "/",
  "scope": "/",

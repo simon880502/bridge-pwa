@@ -115,12 +115,12 @@ function renderLobby() {
   });
   $('startBtn').disabled = S.you == null;
   document.querySelectorAll('#modePick button').forEach(b => b.classList.toggle('on', b.dataset.mode === (S.mode || 'bridge')));
-  const b2 = S.mode === 'big2', size = S.b2size === 3 ? 3 : 4;
+  const b2 = S.mode === 'big2', size = [2, 3].includes(S.b2size) ? S.b2size : 4;
   $('sizePick').classList.toggle('hidden', !b2);
   document.querySelectorAll('#sizePick button').forEach(b => b.classList.toggle('on', +b.dataset.n === size));
   const humans = S.players.filter(p => p && !p.bot).length;
   $('modeHint').textContent = b2
-    ? `大老二 ${size} 人桌：各自為戰，先出完牌的人贏。現在 ${humans} 位真人${humans < size ? `，${size - humans} 位電腦補上` : ''}。${size === 3 ? '每人 17 張，多的 1 張給拿到 ♣3 的人。' : ''}`
+    ? `大老二 ${size} 人桌：各自為戰，先出完牌的人贏。現在 ${humans} 位真人${humans < size ? `，${size - humans} 位電腦補上` : ''}。${size === 3 ? '每人 17 張，多的 1 張給拿到 ♣3 的人。' : size === 2 ? '每人 13 張，拿到最小那張牌的人先出。' : ''}`
     : '橋牌：南北一隊、東西一隊。空位會由電腦補上。';
 }
 document.querySelectorAll('#sizePick button').forEach(b => b.addEventListener('click', () => {
@@ -440,7 +440,7 @@ function b2current() { return S.last ? b2classify(S.last.cards) : null; }
 function b2canPlay(cards) {
   const c = b2classify(cards);
   if (!c) return false;
-  if (S.first && !cards.includes(1)) return false;
+  if (S.first && !cards.includes(S.firstCard ?? 1)) return false;
   return b2beats(c, b2current());
 }
 function b2hints() {
@@ -492,7 +492,8 @@ function renderB2() {
     lab.textContent = `${SEAT[S.last.seat]}・${p ? p.name : ''}　${B2_TYPES[S.last.type]}`;
   } else {
     cards.innerHTML = '';
-    lab.textContent = S.phase === 'b2play' ? (S.first ? '第一手要包含 ♣3' : '新的一輪，自由出牌') : '';
+    const fc = S.firstCard ?? 1;
+    lab.textContent = S.phase === 'b2play' ? (S.first ? `第一手要包含 ${SYM_SHORT[suitOf(fc)]}${RANK[rankOf(fc)]}` : '新的一輪，自由出牌') : '';
   }
   // 狀態
   let msg = '', mine = false;
@@ -667,8 +668,8 @@ document.querySelectorAll('.seat-btn').forEach(el => el.addEventListener('click'
 }));
 async function share() {
   const url = `${location.origin}/#${room}`;
-  const text = `來打橋牌！房號 ${room}`;
-  if (navigator.share) { try { await navigator.share({ title: '橋牌連線', text, url }); } catch {} }
+  const text = `來打牌！Playing Card 房號 ${room}`;
+  if (navigator.share) { try { await navigator.share({ title: 'Playing Card', text, url }); } catch {} }
   else { try { await navigator.clipboard.writeText(`${text} ${url}`); toast('已複製邀請連結'); } catch { toast(`房號 ${room}`); } }
 }
 $('shareBtn').onclick = share;
