@@ -119,7 +119,7 @@ export function scoreContract(level, strain, dbl, vul, tricks) {
 // ---------- 房間 / 牌局狀態 ----------
 export function newRoom(code) {
   return {
-    code, phase: 'lobby', seats: [null, null, null, null],
+    code, mode: 'bridge', phase: 'lobby', seats: [null, null, null, null],
     board: 0, totals: { ns: 0, ew: 0 }, history: [],
   };
 }
@@ -133,6 +133,7 @@ export function join(st, token, name) {
   let s = seatOfToken(st, token);
   if (s >= 0) { st.seats[s].name = name; return s; }
   if (st.phase === 'lobby') s = st.seats.findIndex(p => !p);
+  else if (st.mode === 'big2') s = (st.b2active || [0, 1, 2, 3]).find(i => st.seats[i] && st.seats[i].bot) ?? -1;
   else s = st.seats.findIndex(p => !p || p.bot); // 牌局中：接手電腦的位置
   if (s < 0) return null;
   st.seats[s] = { name, token, bot: false };
@@ -153,7 +154,7 @@ export function leave(st, token) {
   if (st.phase === 'lobby') st.seats[s] = null;
   else st.seats[s] = { name: '電腦' + SEAT_NAMES[s], bot: true };
   if (!st.seats.some(p => p && !p.bot)) { // 沒有真人了 → 回大廳
-    Object.assign(st, newRoom(st.code), { totals: st.totals, history: st.history, board: st.board });
+    Object.assign(st, newRoom(st.code), { totals: st.totals, history: st.history, board: st.board, mode: st.mode || 'bridge' });
   }
 }
 
@@ -410,7 +411,7 @@ export function botPlay(st, seat) {
 // ---------- 給每位玩家看的畫面資料 ----------
 export function viewFor(st, seat, online) {
   const v = {
-    t: 'state', you: seat, code: st.code, phase: st.phase, board: st.board,
+    t: 'state', mode: st.mode || 'bridge', you: seat, code: st.code, phase: st.phase, board: st.board,
     players: st.seats.map((p, i) => p ? { name: p.name, bot: !!p.bot, online: !!p.bot || online.has(i) } : null),
     totals: st.totals, history: st.history,
   };

@@ -100,6 +100,9 @@ function render() {
   if (S.phase === 'lobby') { show('lobby'); renderLobby(); $('resultModal').classList.add('hidden'); return; }
   show('table');
   requestWake();
+  if (S.mode === 'big2') { renderB2(); return; }
+  $('b2Table').classList.add('hidden'); $('b2Box').classList.add('hidden');
+  ['tag1', 'tag2', 'tag3'].forEach(t => $(t).parentElement.classList.remove('hidden'));
   renderBar(); renderTags(); renderCenter(); renderBidBox(); renderHand(); renderResult();
 }
 
@@ -111,7 +114,23 @@ function renderLobby() {
     el.innerHTML = `<span class="dir">${SEAT[i]}</span>${p ? escapeHTML(p.name) + (p.online ? '' : '（離線）') : '空位'}`;
   });
   $('startBtn').disabled = S.you == null;
+  document.querySelectorAll('#modePick button').forEach(b => b.classList.toggle('on', b.dataset.mode === (S.mode || 'bridge')));
+  const b2 = S.mode === 'big2', size = S.b2size === 3 ? 3 : 4;
+  $('sizePick').classList.toggle('hidden', !b2);
+  document.querySelectorAll('#sizePick button').forEach(b => b.classList.toggle('on', +b.dataset.n === size));
+  const humans = S.players.filter(p => p && !p.bot).length;
+  $('modeHint').textContent = b2
+    ? `大老二 ${size} 人桌：各自為戰，先出完牌的人贏。現在 ${humans} 位真人${humans < size ? `，${size - humans} 位電腦補上` : ''}。${size === 3 ? '每人 17 張，多的 1 張給拿到 ♣3 的人。' : ''}`
+    : '橋牌：南北一隊、東西一隊。空位會由電腦補上。';
 }
+document.querySelectorAll('#sizePick button').forEach(b => b.addEventListener('click', () => {
+  if (!S || S.you == null) return toast('先坐下才能選人數');
+  send({ t: 'b2size', n: +b.dataset.n });
+}));
+document.querySelectorAll('#modePick button').forEach(b => b.addEventListener('click', () => {
+  if (!S || S.you == null) return toast('先坐下才能選玩法');
+  send({ t: 'mode', mode: b.dataset.mode });
+}));
 function escapeHTML(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
 function renderBar() {
@@ -267,14 +286,18 @@ $('hand').addEventListener('click', e => {
     if (!S.legal.includes(c)) toast('這張不能出，必須跟出同花色');
   }
 });
-window.addEventListener('resize', () => S && S.phase !== 'lobby' && renderHand());
+window.addEventListener('resize', () => S && S.phase !== 'lobby' && (S.mode === 'big2' ? renderB2Hand() : renderHand()));
 
 // ---------- 一副結束 ----------
 function renderResult() {
+  if (S.mode === 'big2') return renderB2Result();
   const m = $('resultModal');
+  $('resNext').textContent = '下一副';
+  $('resReplay').textContent = '復盤這副';
   if (S.phase !== 'result' || !S.result) { m.classList.add('hidden'); return; }
-  if (lastBoardShown === S.board && m.dataset.dismissed === '1') return;
-  if (lastBoardShown !== S.board) { m.dataset.dismissed = '0'; lastBoardShown = S.board; }
+  const rk = 'b' + S.board;
+  if (lastBoardShown === rk && m.dataset.dismissed === '1') return;
+  if (lastBoardShown !== rk) { m.dataset.dismissed = '0'; lastBoardShown = rk; }
   const r = S.result;
   $('resTitle').textContent = `第 ${r.board} 副結果`;
   let body;
@@ -295,12 +318,14 @@ function renderResult() {
   m.classList.remove('hidden');
 }
 $('resNext').addEventListener('click', () => send({ t: 'next' }));
+$('resLobby').addEventListener('click', () => send({ t: 'lobby' }));
 $('resReplay').addEventListener('click', () => { $('resultModal').dataset.dismissed = '1'; $('resultModal').classList.add('hidden'); openReplay(S.history.length - 1); });
 
 // ---------- 復盤 ----------
 let RP = null, rpStep = 0;
 function openReplay(idx) {
-  if (!S || !S.history.length) return toast('還沒有打完的牌可以復盤');
+  if (!S || !S.history || !S.history.length) return toast('還沒有打完的牌可以復盤');
+  if (S.mode === 'big2') return openB2Replay(idx);
   const sel = $('rpSelect');
   sel.innerHTML = S.history.map((r, i) => `<option value="${i}">第 ${r.board} 副・${r.contract ? contractText(r.contract) + ' ' + SEAT[r.contract.declarer] + (r.diff >= 0 ? (r.diff ? ' +' + r.diff : ' 做成') : ' 倒' + (-r.diff)) : '四家不叫'}</option>`).join('');
   if (idx == null || idx < 0) idx = S.history.length - 1;
@@ -308,9 +333,10 @@ function openReplay(idx) {
   loadReplay(idx);
   $('replayModal').classList.remove('hidden');
 }
-$('rpSelect').addEventListener('change', e => loadReplay(+e.target.value));
+$('rpSelect').addEventListener('change', e => (S.mode === 'big2' ? loadB2Replay(+e.target.value) : loadReplay(+e.target.value)));
 function loadReplay(i) {
-  RP = S.history[i];
+  RP = S.history[i]; RP.isB2 = false;
+  $('rpAuction').classList.remove('rp-log'); $('rpAuction').classList.add('auction');
   rpStep = 0;
   const r = RP;
   $('rpRange').max = r.contract ? 52 : 0;
@@ -322,6 +348,7 @@ function loadReplay(i) {
 }
 function drawReplay() {
   const r = RP; if (!r) return;
+  if (r.isB2) return drawB2Replay();
   const plays = r.tricks.flatMap(t => t.cards);
   rpStep = Math.max(0, Math.min(plays.length, rpStep));
   const playedSet = new Set(plays.slice(0, rpStep).map(x => x.card));
@@ -358,12 +385,259 @@ function drawReplay() {
 }
 function rpGo(n) { rpStep = n; drawReplay(); }
 $('rpFirst').onclick = () => rpGo(0);
-$('rpLast').onclick = () => rpGo(52);
+$('rpLast').onclick = () => rpGo(RP && RP.isB2 ? RP.log.length : 52);
 $('rpPrev').onclick = () => rpGo(rpStep - 1);
 $('rpNext').onclick = () => rpGo(rpStep + 1);
-$('rpNextT').onclick = () => rpGo(rpStep % 4 === 0 ? rpStep + 4 : Math.ceil(rpStep / 4) * 4);
-$('rpPrevT').onclick = () => rpGo(rpStep % 4 === 0 ? rpStep - 4 : Math.floor(rpStep / 4) * 4);
+$('rpNextT').onclick = () => { if (RP && RP.isB2) return rpGo(b2RoundJump(1)); rpGo(rpStep % 4 === 0 ? rpStep + 4 : Math.ceil(rpStep / 4) * 4); };
+$('rpPrevT').onclick = () => { if (RP && RP.isB2) return rpGo(b2RoundJump(-1)); rpGo(rpStep % 4 === 0 ? rpStep - 4 : Math.floor(rpStep / 4) * 4); };
 $('rpRange').oninput = e => rpGo(+e.target.value);
+
+
+// ================= 大老二 =================
+const B2_TYPES = { single: '單張', pair: '對子', straight: '順子', flush: '同花', fullhouse: '葫蘆', four: '鐵支', sflush: '同花順' };
+const B2_CAT = { straight: 1, flush: 2, fullhouse: 3, four: 4, sflush: 5 };
+const natOf = c => c % 13;
+const bigRank = n => (n === 0 ? 12 : n - 1);
+const b2val = c => bigRank(natOf(c)) * 4 + suitOf(c);
+let b2Sel = new Set(), b2HintList = null, b2HintIdx = 0, b2HintKey = '';
+
+function b2straightKey(cards) {
+  const nats = [...new Set(cards.map(natOf))].sort((a, b) => a - b);
+  if (nats.length !== 5) return null;
+  const s = nats.join(',');
+  const so = n => suitOf(cards.find(c => natOf(c) === n));
+  if (s === '0,1,2,3,4') return 80 + so(0);
+  if (s === '0,1,2,3,12') return 76 + so(0);
+  if (nats[0] >= 1 && nats[4] - nats[0] === 4) return nats[4] * 4 + so(nats[4]);
+  return null;
+}
+function b2classify(cards) {
+  const n = cards.length, vals = cards.map(b2val);
+  if (n === 1) return { type: 'single', size: 1, key: vals[0] };
+  if (n === 2) return natOf(cards[0]) === natOf(cards[1]) ? { type: 'pair', size: 2, key: Math.max(...vals) } : null;
+  if (n !== 5) return null;
+  const cnt = {};
+  cards.forEach(c => { cnt[natOf(c)] = (cnt[natOf(c)] || 0) + 1; });
+  const g = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
+  const flush = cards.every(c => suitOf(c) === suitOf(cards[0]));
+  const sk = b2straightKey(cards);
+  if (flush && sk != null) return { type: 'sflush', size: 5, key: sk };
+  if (g[0][1] === 4) return { type: 'four', size: 5, key: bigRank(+g[0][0]) };
+  if (g[0][1] === 3 && g[1][1] === 2) return { type: 'fullhouse', size: 5, key: bigRank(+g[0][0]) };
+  if (flush) return { type: 'flush', size: 5, key: suitOf(cards[0]) * 100 + Math.max(...vals) };
+  if (sk != null) return { type: 'straight', size: 5, key: sk };
+  return null;
+}
+const b2bomb = c => c.type === 'four' || c.type === 'sflush';
+function b2beats(nw, cur) {
+  if (!cur) return true;
+  if (nw.size === 5 && cur.size < 5) return b2bomb(nw);
+  if (nw.size !== cur.size) return false;
+  if (nw.size === 5) { const a = B2_CAT[nw.type], b = B2_CAT[cur.type]; return a > b || (a === b && nw.key > cur.key); }
+  return nw.key > cur.key;
+}
+function b2current() { return S.last ? b2classify(S.last.cards) : null; }
+function b2canPlay(cards) {
+  const c = b2classify(cards);
+  if (!c) return false;
+  if (S.first && !cards.includes(1)) return false;
+  return b2beats(c, b2current());
+}
+function b2hints() {
+  const h = S.hand, out = [];
+  for (const c of h) out.push([c]);
+  for (let i = 0; i < h.length; i++) for (let j = i + 1; j < h.length; j++) if (natOf(h[i]) === natOf(h[j])) out.push([h[i], h[j]]);
+  const n = h.length;
+  for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) for (let c = b + 1; c < n; c++) for (let d = c + 1; d < n; d++) for (let e = d + 1; e < n; e++) {
+    const k = [h[a], h[b], h[c], h[d], h[e]]; if (b2classify(k)) out.push(k);
+  }
+  const cur = b2current();
+  const ok = out.filter(k => b2canPlay(k)).map(k => ({ k, c: b2classify(k) }));
+  const str = x => (x.c.size === 5 ? B2_CAT[x.c.type] * 10000 : 0) + x.c.key;
+  if (cur) ok.sort((a, b) => (b2bomb(a.c) - b2bomb(b.c)) || (a.c.size === cur.size ? 0 : 1) - (b.c.size === cur.size ? 0 : 1) || str(a) - str(b));
+  else ok.sort((a, b) => str(a) - str(b));
+  return ok.map(x => x.k);
+}
+
+function renderB2() {
+  $('auctionBox').classList.add('hidden');
+  $('trickBox').classList.add('hidden');
+  $('bidBox').classList.add('hidden');
+  $('b2Table').classList.remove('hidden');
+  $('barCode').textContent = '房號 ' + S.code;
+  $('barBoard').textContent = `大老二・第 ${S.game} 局`;
+  $('contractBtn').textContent = '大老二';
+  const my = S.you != null ? S.scores[S.you] : null;
+  $('barScore').innerHTML = my != null ? `你的分數<br><b>${my > 0 ? '+' : ''}${my}</b>` : '';
+  // 名牌
+  for (let seat = 0; seat < 4; seat++) {
+    const el = $('tag' + rel(seat));
+    const inTable = (S.active || [0, 1, 2, 3]).includes(seat);
+    el.parentElement.classList.toggle('hidden', !inTable);
+    if (!inTable) continue;
+    const p = S.players[seat] || { name: '空位' };
+    const n = S.counts[seat];
+    const sc = S.scores[seat];
+    el.innerHTML = `<div class="nm">${escapeHTML(p.name)}</div><div class="meta">${SEAT[seat]}${p.bot ? '・電腦' : p.online ? '' : '・離線'}・${sc > 0 ? '+' : ''}${sc}分</div>`
+      + (rel(seat) !== 0 || S.you == null ? `<div class="cnt${n <= 3 ? ' low' : ''}">剩 ${n} 張</div>` : '');
+    el.classList.toggle('turn', S.turn === seat && S.phase === 'b2play');
+    el.classList.toggle('off', !p.bot && !p.online);
+  }
+  $('tag0').parentElement.classList.toggle('hidden', S.you != null);
+  // 桌面
+  const cards = $('b2Cards'), lab = $('b2Label');
+  if (S.last) {
+    cards.innerHTML = S.last.cards.map(cardHTML).join('');
+    const p = S.players[S.last.seat];
+    lab.textContent = `${SEAT[S.last.seat]}・${p ? p.name : ''}　${B2_TYPES[S.last.type]}`;
+  } else {
+    cards.innerHTML = '';
+    lab.textContent = S.phase === 'b2play' ? (S.first ? '第一手要包含 ♣3' : '新的一輪，自由出牌') : '';
+  }
+  // 狀態
+  let msg = '', mine = false;
+  if (S.phase === 'b2play' && S.turn != null) {
+    mine = S.turn === S.you;
+    const p = S.players[S.turn];
+    msg = mine ? (S.last ? '輪到你：出更大的牌，或按「過」' : '輪到你出牌（這一輪你先出）') : `等待 ${SEAT[S.turn]}・${p ? p.name : ''} 出牌…`;
+    const lastPass = (S.recent || []).slice().reverse().find(x => x.cards === null);
+    if (!mine && lastPass && S.recent[S.recent.length - 1] === lastPass) msg = `${SEAT[lastPass.seat]} 過・` + msg;
+  }
+  $('status').textContent = msg; $('status').classList.toggle('me', mine);
+  // 按鈕
+  const myTurn = S.phase === 'b2play' && S.turn === S.you;
+  $('b2Box').classList.toggle('hidden', !myTurn);
+  [...b2Sel].forEach(c => { if (!S.hand.includes(c)) b2Sel.delete(c); });
+  const key = S.turn + '|' + (S.last ? S.last.cards.join(',') : '-') + '|' + S.hand.length;
+  if (key !== b2HintKey) { b2HintKey = key; b2HintList = null; b2HintIdx = 0; }
+  updateB2Buttons();
+  renderB2Hand();
+  renderB2Result();
+}
+function updateB2Buttons() {
+  const sel = [...b2Sel];
+  const ok = sel.length && b2canPlay(sel);
+  const pb = $('b2Play');
+  pb.disabled = !ok;
+  const c = sel.length ? b2classify(sel) : null;
+  pb.textContent = c ? `出 ${B2_TYPES[c.type]}` : (sel.length ? '牌型不對' : '出牌');
+  $('b2Pass').disabled = !S.last;
+}
+function renderB2Hand() {
+  const el = $('hand');
+  const hand = S.hand || [];
+  const W = el.clientWidth || window.innerWidth - 12;
+  const H = window.innerHeight;
+  const cw = Math.max(44, Math.min(84, W / 5.2, H * 0.13));
+  document.documentElement.style.setProperty('--cw', cw + 'px');
+  const n = hand.length;
+  const step = n > 1 ? Math.min(cw * 0.82, (W - cw) / (n - 1)) : 0;
+  const off = (W - (cw + step * (n - 1))) / 2;
+  el.classList.toggle('myturn', S.phase === 'b2play' && S.turn === S.you);
+  el.innerHTML = hand.map(cardHTML).join('');
+  [...el.children].forEach((cEl, i) => {
+    cEl.style.left = (off + i * step) + 'px';
+    cEl.style.zIndex = i;
+    if (b2Sel.has(hand[i])) cEl.classList.add('sel');
+  });
+}
+$('hand').addEventListener('click', e => {
+  if (!S || S.mode !== 'big2') return;
+  const cEl = e.target.closest('.card'); if (!cEl) return;
+  e.stopImmediatePropagation();
+  const c = +cEl.dataset.c;
+  if (b2Sel.has(c)) b2Sel.delete(c); else b2Sel.add(c);
+  renderB2Hand(); updateB2Buttons();
+}, true);
+$('b2Play').onclick = () => { const sel = [...b2Sel]; if (!sel.length) return; send({ t: 'b2play', cards: sel }); b2Sel.clear(); };
+$('b2Pass').onclick = () => { b2Sel.clear(); send({ t: 'b2pass' }); };
+$('b2Clear').onclick = () => { b2Sel.clear(); renderB2Hand(); updateB2Buttons(); };
+$('b2Hint').onclick = () => {
+  if (!b2HintList) { b2HintList = b2hints(); b2HintIdx = 0; }
+  if (!b2HintList.length) { b2Sel.clear(); renderB2Hand(); updateB2Buttons(); return toast('沒有可以壓過的牌，只能「過」'); }
+  b2Sel = new Set(b2HintList[b2HintIdx % b2HintList.length]);
+  b2HintIdx++;
+  renderB2Hand(); updateB2Buttons();
+};
+
+function renderB2Result() {
+  const m = $('resultModal');
+  if (S.phase !== 'b2result' || !S.result) { m.classList.add('hidden'); return; }
+  const rk = 'g' + S.game;
+  if (lastBoardShown === rk && m.dataset.dismissed === '1') return;
+  if (lastBoardShown !== rk) { m.dataset.dismissed = '0'; lastBoardShown = rk; }
+  const r = S.result;
+  $('resTitle').textContent = `第 ${r.game} 局結果`;
+  const rows = (r.active || [0, 1, 2, 3]).map(i => `<tr><td class="${i === r.winner ? 'win' : ''}">${SEAT[i]}・${escapeHTML(r.names[i])}${i === S.you ? '（你）' : ''}</td><td>${r.left[i]}</td><td class="${i === r.winner ? 'win' : ''}">${r.delta[i] > 0 ? '+' : ''}${r.delta[i]}</td><td>${S.scores[i] > 0 ? '+' : ''}${S.scores[i]}</td></tr>`).join('');
+  $('resBody').innerHTML = `<div class="res-big">${r.winner === S.you ? '你贏了！🎉' : `${SEAT[r.winner]}・${escapeHTML(r.names[r.winner])} 先出完`}</div>
+    <table class="res-table"><tr><th>玩家</th><th>剩牌</th><th>這局</th><th>累計</th></tr>${rows}</table>
+    <div class="res-line">剩幾張扣幾分；剩 10–12 張扣兩倍，13 張扣三倍。</div>`;
+  $('resNext').textContent = '下一局';
+  $('resReplay').textContent = '復盤這局';
+  $('resNext').disabled = S.you == null;
+  m.classList.remove('hidden');
+}
+
+function openB2Replay(idx) {
+  const sel = $('rpSelect');
+  sel.innerHTML = S.history.map((r, i) => `<option value="${i}">第 ${r.game} 局・${SEAT[r.winner]} ${escapeHTML(r.names[r.winner])} 勝</option>`).join('');
+  if (idx == null || idx < 0) idx = S.history.length - 1;
+  sel.value = idx;
+  loadB2Replay(idx);
+  $('replayModal').classList.remove('hidden');
+}
+function loadB2Replay(i) {
+  RP = S.history[i]; RP.isB2 = true; rpStep = 0;
+  $('rpRange').max = RP.log.length;
+  $('rpInfo').innerHTML = `大老二第 ${RP.game} 局・<b>${SEAT[RP.winner]} ${escapeHTML(RP.names[RP.winner])}</b> 先出完・剩牌 ${(RP.active || [0, 1, 2, 3]).map(k => SEAT[k] + RP.left[k]).join(' ')}`;
+  const a = $('rpAuction'); a.classList.remove('auction'); a.classList.add('rp-log');
+  drawReplay();
+}
+function b2RoundJump(dir) {
+  const L = RP.log;
+  if (dir > 0) { for (let k = rpStep + 1; k <= L.length; k++) if (k === L.length || L[k - 1].newRound) return k; return L.length; }
+  for (let k = rpStep - 1; k > 0; k--) if (L[k - 1].newRound) return k;
+  return 0;
+}
+function b2entryText(x) {
+  if (x.newRound) return `── ${SEAT[x.seat]} 開新的一輪 ──`;
+  if (!x.cards) return `${SEAT[x.seat]}：過`;
+  return `${SEAT[x.seat]}：${B2_TYPES[x.type]} ` + x.cards.map(c => SYM_SHORT[suitOf(c)] + RANK[rankOf(c)]).join(' ');
+}
+function drawB2Replay() {
+  const r = RP, L = r.log;
+  rpStep = Math.max(0, Math.min(L.length, rpStep));
+  const played = new Set(L.slice(0, rpStep).filter(x => x.cards).flatMap(x => x.cards));
+  for (let s = 0; s < 4; s++) {
+    const hand = r.hands[s].filter(c => !played.has(c));
+    const rows = [3, 2, 1, 0].map(su => {
+      const cs = hand.filter(c => suitOf(c) === su).sort((a, b) => b2val(b) - b2val(a)).map(c => RANK[rankOf(c)]).join(' ');
+      return `<div class="row${isRed(su) ? ' red' : ''}"><span class="sym">${SYM_SHORT[su]}</span>${cs || '—'}</div>`;
+    }).join('');
+    if (!(r.active || [0, 1, 2, 3]).includes(s)) { $('rpH' + s).innerHTML = `<div class="who">${SEAT[s]}・（這局沒人）</div>`; continue; }
+    $('rpH' + s).innerHTML = `<div class="who">${SEAT[s]}・${escapeHTML(r.names[s])}${s === r.winner ? '・勝' : ''}（${hand.length}張）</div>${rows}`;
+  }
+  // 下一手是誰
+  let nextSeat = null;
+  for (let k = rpStep; k < L.length; k++) if (!L[k].newRound) { nextSeat = L[k].seat; break; }
+  for (let s = 0; s < 4; s++) $('rpH' + s).classList.toggle('turn', s === nextSeat);
+  // 中間：這一輪每家最後一手
+  for (let s = 0; s < 4; s++) { const e = document.querySelector('.rc' + s); e.innerHTML = ''; e.classList.remove('win'); }
+  let start = 0;
+  for (let k = rpStep - 1; k >= 0; k--) if (L[k].newRound) { start = k + 1; break; }
+  const lastBy = {};
+  L.slice(start, rpStep).forEach(x => { if (!x.newRound) lastBy[x.seat] = x; });
+  Object.values(lastBy).forEach(x => {
+    const slot = document.querySelector('.rc' + x.seat);
+    slot.innerHTML = x.cards ? `<div class="multi">${x.cards.map(cardHTML).join('')}</div>` : '<span class="pass">過</span>';
+  });
+  const cur = rpStep > 0 ? L[rpStep - 1] : null;
+  if (cur && !cur.newRound) document.querySelector('.rc' + cur.seat).classList.add('win');
+  $('rpStepInfo').textContent = rpStep === 0 ? '開始前・按 ▶ 一手一手看，◀◀ ▶▶ 跳一輪' : b2entryText(cur);
+  $('rpRange').value = rpStep;
+  const lo = Math.max(0, rpStep - 8);
+  $('rpAuction').innerHTML = L.slice(lo, Math.min(L.length, rpStep + 8)).map((x, k) => `<div class="${lo + k === rpStep - 1 ? 'cur' : ''}">${b2entryText(x)}</div>`).join('');
+}
 
 // ---------- 選單、按鈕 ----------
 function closeModals() { ['menuModal', 'replayModal'].forEach(id => $(id).classList.add('hidden')); }

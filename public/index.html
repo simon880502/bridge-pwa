@@ -22,7 +22,7 @@
     <div class="home-inner">
       <div class="logo"><span class="s">♠</span><span class="h">♥</span><span class="d">♦</span><span class="c">♣</span></div>
       <h1>橋牌連線</h1>
-      <p class="sub">合約橋牌・四家都不攤牌</p>
+      <p class="sub">合約橋牌（不攤夢家）・大老二</p>
       <label class="field">你的名字
         <input id="nameInput" maxlength="10" placeholder="例如：小明" autocomplete="nickname">
       </label>
@@ -44,6 +44,14 @@
       <div class="room-label">房號</div>
       <div id="lobbyCode" class="room-code">----</div>
       <button id="shareBtn" class="btn small">分享房號</button>
+      <div class="mode-pick" id="modePick">
+        <button data-mode="bridge">♠ 橋牌</button>
+        <button data-mode="big2">🃏 大老二</button>
+      </div>
+      <div class="mode-pick hidden" id="sizePick">
+        <button data-n="4">4 人桌</button>
+        <button data-n="3">3 人桌</button>
+      </div>
       <div class="compass">
         <div class="seat-btn n" data-seat="0"></div>
         <div class="seat-btn w" data-seat="3"></div>
@@ -51,7 +59,7 @@
         <div class="seat-btn e" data-seat="1"></div>
         <div class="seat-btn s" data-seat="2"></div>
       </div>
-      <p class="hint">南北一隊、東西一隊。空位會由電腦補上。</p>
+      <p class="hint" id="modeHint">南北一隊、東西一隊。空位會由電腦補上。</p>
       <button id="startBtn" class="btn primary big">開始牌局</button>
       <button id="leaveBtn1" class="btn ghost">離開房間</button>
     </div>
@@ -81,6 +89,7 @@
           <div class="tc tc0"></div><div class="tc tc1"></div><div class="tc tc2"></div><div class="tc tc3"></div>
           <div id="trickInfo" class="trick-info"></div>
         </div>
+        <div id="b2Table" class="b2table hidden"><div id="b2Cards" class="b2cards"></div><div id="b2Label" class="b2label"></div></div>
         <div id="status" class="status"></div>
       </div>
       <div class="pos pos-bottom"><div class="tag" id="tag0"></div></div>
@@ -95,6 +104,12 @@
         <button class="btn primary" id="bidConfirm" disabled>叫</button>
       </div>
     </div>
+    <div id="b2Box" class="b2box hidden">
+      <button class="btn" id="b2Hint">提示</button>
+      <button class="btn" id="b2Clear">取消選取</button>
+      <button class="btn pass" id="b2Pass">過</button>
+      <button class="btn primary" id="b2Play" disabled>出牌</button>
+    </div>
     <div id="hand"></div>
   </section>
 
@@ -107,6 +122,7 @@
         <button id="resReplay" class="btn">復盤這副</button>
         <button id="resNext" class="btn primary">下一副</button>
       </div>
+      <button id="resLobby" class="btn wide ghost">回大廳（可換玩法）</button>
     </div>
   </div>
 

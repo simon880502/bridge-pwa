@@ -180,3 +180,27 @@ input:focus{border-color:var(--gold)}
   .bid-levels button,.bid-strains button{padding:6px 0}
   .bid-actions .btn{padding:8px 4px}
 }
+
+.mode-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.mode-pick button{border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.2);color:var(--ink);border-radius:12px;padding:10px;font-size:17px;font-weight:700;cursor:pointer}
+.mode-pick button.on{border-color:var(--gold);background:rgba(242,193,78,.2);color:var(--gold)}
+.b2table{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:110px;justify-content:center}
+.b2cards{display:flex;justify-content:center;min-height:80px}
+.b2cards .card{--cw:54px;margin-left:-18px}
+.b2cards .card:first-child{margin-left:0}
+.b2label{font-size:14px;color:var(--ink);background:rgba(0,0,0,.3);padding:4px 12px;border-radius:999px}
+.b2label:empty{display:none}
+.b2box{background:rgba(0,0,0,.35);padding:8px;display:grid;grid-template-columns:1fr 1fr 1fr 1.4fr;gap:6px;border-top:1px solid rgba(255,255,255,.1)}
+.b2box .btn{padding:12px 4px}
+.tag .cnt{font-size:16px;font-weight:800;color:var(--gold)}
+.tag .cnt.low{color:#ff6b78}
+.res-table{width:100%;border-collapse:collapse;margin:8px 0;font-size:15px}
+.res-table td,.res-table th{padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.12);text-align:center}
+.res-table th{color:var(--muted);font-size:12px;font-weight:600}
+.res-table .win{color:var(--gold);font-weight:800}
+.rc .multi{display:flex}
+.rc .multi .card{margin-left:-24px}
+.rc .multi .card:first-child{margin-left:0}
+.rc .pass{font-size:13px;color:var(--muted);background:rgba(0,0,0,.3);padding:2px 8px;border-radius:8px}
+.rp-log{font-size:13px;line-height:1.7;max-height:160px;overflow:auto;background:rgba(0,0,0,.22);border-radius:10px;padding:6px 10px}
+.rp-log .cur{color:var(--gold);font-weight:700}

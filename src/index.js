@@ -1,5 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import * as G from './game.js';
+import * as B from './big2.js';
+const isB2 = st => st.mode === 'big2';
 
 export default {
   async fetch(req, env) {
@@ -53,8 +55,19 @@ export class Room extends DurableObject {
     for (const ws of this.sockets(except)) {
       const { token } = ws.deserializeAttachment() || {};
       const seat = token ? G.seatOfToken(this.st, token) : -1;
-      try { ws.send(JSON.stringify(G.viewFor(this.st, seat >= 0 ? seat : null, on))); } catch {}
+      try { ws.send(JSON.stringify(this.view(seat >= 0 ? seat : null, on))); } catch {}
     }
+  }
+  view(seat, on) {
+    const st = this.st;
+    if (isB2(st) && st.phase !== 'lobby') {
+      const base = G.viewFor({ ...st, phase: 'lobby' }, seat, on);
+      base.phase = st.phase;
+      return B.viewFor(st, seat, on, base);
+    }
+    const v = G.viewFor(st, seat, on);
+    if (st.phase === 'lobby') { v.b2scores = st.b2scores || null; v.b2size = st.b2size === 3 ? 3 : 4; }
+    return v;
   }
   async commit(except) {
     await this.ctx.storage.put('st', this.st);
@@ -65,7 +78,7 @@ export class Room extends DurableObject {
       else if (this.offSince[i] == null) this.offSince[i] = now;
     }
     await this.ctx.storage.put('off', this.offSince);
-    const d = G.pendingDelay(this.st, on, this.offSince, now);
+    const d = isB2(this.st) ? B.pendingDelay(this.st, on, this.offSince, now) : G.pendingDelay(this.st, on, this.offSince, now);
     if (d != null) await this.ctx.storage.setAlarm(Date.now() + d);
     else await this.ctx.storage.deleteAlarm();
   }
@@ -87,10 +100,24 @@ export class Room extends DurableObject {
         if (seat < 0) throw new Error('你沒有座位');
         switch (m.t) {
           case 'seat': G.moveSeat(st, att.token, +m.seat); break;
-          case 'start': G.start(st); break;
+          case 'mode':
+            if (st.phase !== 'lobby') throw new Error('牌局進行中不能換玩法');
+            if (m.mode !== 'bridge' && m.mode !== 'big2') throw new Error('沒有這個玩法');
+            st.mode = m.mode; break;
+          case 'b2size':
+            if (st.phase !== 'lobby') throw new Error('牌局進行中不能改人數');
+            st.b2size = +m.n === 3 ? 3 : 4; break;
+          case 'start': isB2(st) ? B.start(st) : G.start(st); break;
+          case 'b2play': B.play(st, seat, Array.isArray(m.cards) ? m.cards.slice(0, 5) : []); break;
+          case 'b2pass': B.pass(st, seat); break;
           case 'call': G.call(st, seat, String(m.call)); break;
           case 'play': G.play(st, seat, +m.card); break;
-          case 'next': G.nextBoard(st); break;
+          case 'next': isB2(st) ? B.next(st) : G.nextBoard(st); break;
+          case 'lobby':
+            if (!['result', 'b2result'].includes(st.phase)) throw new Error('打完這副才能回大廳');
+            st.phase = 'lobby';
+            st.seats = st.seats.map(p => (p && !p.bot ? p : null));
+            break;
           case 'leave': G.leave(st, att.token); break;
           case 'ping': return;
           default: return;
@@ -112,7 +139,7 @@ export class Room extends DurableObject {
 
   async alarm() {
     if (!this.st) return;
-    G.autoStep(this.st, this.online());
+    if (isB2(this.st)) B.autoStep(this.st, this.online()); else G.autoStep(this.st, this.online());
     await this.commit();
   }
 }
